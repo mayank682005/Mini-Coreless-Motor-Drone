@@ -61,11 +61,9 @@ M4 (D6)   M1 (D9)
 *PVC pipe frame, four coreless motors, Arduino Nano with MPU6050 glued on, battery held with rubber bands.*
 
 ![Motor driver board](images/motor-driver.jpg)
-*Hand-soldered MOSFET motor driver (MOSFET(AO3400), 10 kΩ gate pull-down and M7(1N4007) flyback diode per channel).*
+*Hand-soldered MOSFET motor driver (MOSFET, 10 kΩ gate pull-down and M7 flyback diode per channel).*
 
-![Motor driver circuit](images/motor-driver-circuit.jpg)
-MOSFET motor driver (MOSFET(AO3400), 10 kΩ gate pull-down and M7(1N4007) flyback diode per channel).*
-
+![Motor driver circuit](images/motor-driver-circuit.jpg) MOSFET motor driver (MOSFET(AO3400), 10 kΩ gate pull-down and M7(1N4007) flyback diode per channel).*
 
 ## Software
 
@@ -97,6 +95,84 @@ struct datapack {
 ```
 
 Radio address: `0xE8E8F0F0E1`
+
+## Transmitter (Controller)
+
+The transmitter is a second Arduino with an nRF24L01 module, two joysticks, a switch and a button. It sends the `datapack` shown above to the drone.
+
+### Transmitter Wiring
+
+| Function | Pin |
+|----------|-----|
+| nRF24 CE / CSN | D9 / D10 |
+| Throttle | A3 |
+| Yaw | A1 |
+| Pitch | A2 |
+| Roll | A6 |
+| Toggle (AUX1) | D5 (pull-up) |
+| Switch (AUX2) | D3 (pull-up) |
+
+### Transmitter Code
+
+Calibrate the `lower`, `middle` and `upper` values in `loop()` for your own joysticks. Read each axis with `analogRead` and note the values at both ends and at the centre. Flip `true` to `false` for any stick that moves the wrong way.
+
+```cpp
+#include <SPI.h>
+#include <nRF24L01.h>
+#include <RF24.h>
+
+const uint64_t pipeOut = 0xE8E8F0F0E1LL;
+RF24 radio(9, 10);
+
+struct datapack {
+  uint8_t  toggle;
+  uint16_t throttle;
+  uint16_t yaw;
+  uint16_t pitch;
+  uint16_t roll;
+  uint16_t pot;
+} __attribute__((packed));
+
+datapack data;
+
+// Maps a raw joystick reading to outMin..outMax, with the calibrated middle at outMid
+int mapJoy(int val, int lower, int middle, int upper, bool reverse,
+           int outMin, int outMid, int outMax)
+{
+  val = constrain(val, lower, upper);
+  int out;
+  if (val < middle) out = map(val, lower, middle, outMin, outMid);
+  else              out = map(val, middle, upper, outMid, outMax);
+  if (abs(out - outMid) < 8) out = outMid;               // small deadband
+  return reverse ? (outMin + outMax - out) : out;
+}
+
+void setup()
+{
+  radio.begin();
+  radio.openWritingPipe(pipeOut);
+  radio.setPALevel(RF24_PA_LOW);
+  radio.stopListening();
+
+  pinMode(5, INPUT_PULLUP);
+  pinMode(3, INPUT_PULLUP);
+}
+
+void loop()
+{
+  data.throttle = mapJoy(analogRead(A3), 13, 524, 1015, true, 1030, 1515, 2000);
+  data.yaw      = mapJoy(analogRead(A1), 50, 505, 1020, true, 1000, 1500, 2000);
+  data.pitch    = mapJoy(analogRead(A2), 12, 544, 1021, true, 1000, 1500, 2000);
+  data.roll     = mapJoy(analogRead(A6), 34, 522, 1020, true, 1000, 1500, 2000);
+  data.toggle   = !digitalRead(5);
+  data.pot      = digitalRead(3) ? 2000 : 1000;
+
+  radio.write(&data, sizeof(data));
+  delay(4);
+}
+```
+
+The radio settings (address and default data rate) must match the drone. The throttle minimum is sent as 1030 so the drone's arming check (throttle between 1020 and 1050) passes with the stick down.
 
 ## How It Works
 
@@ -162,3 +238,11 @@ Even a mini drone can injure eyes and fingers.
 - Wear eye protection when testing with propellers fitted.
 - Do not fly near people, pets or fragile objects.
 - Disconnect the battery when not in use.
+
+## Contributing
+
+Suggestions, tuning values and pull requests are welcome, especially from anyone who has tuned a similar coreless build.
+
+## License
+
+Add a license of your choice (for example MIT) before publishing.

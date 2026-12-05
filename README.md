@@ -63,6 +63,10 @@ M4 (D6)   M1 (D9)
 ![Motor driver board](images/motor-driver.jpg)
 *Hand-soldered MOSFET motor driver (MOSFET(AO3400), 10 kΩ gate pull-down and M7(1N4007) flyback diode per channel).*
 
+![Motor driver circuit](images/motor-driver-circuit.jpg)
+MOSFET motor driver (MOSFET(AO3400), 10 kΩ gate pull-down and M7(1N4007) flyback diode per channel).*
+
+
 ## Software
 
 ### Dependencies

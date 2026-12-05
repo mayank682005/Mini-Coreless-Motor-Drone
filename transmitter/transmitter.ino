@@ -16,7 +16,7 @@ struct datapack {
 
 datapack data;
 
-// Maps a raw joystick reading to outMin..outMax with the calibrated middle at outMid
+
 int mapJoy(int val, int lower, int middle, int upper, bool reverse,
            int outMin, int outMid, int outMax)
 {
@@ -24,7 +24,7 @@ int mapJoy(int val, int lower, int middle, int upper, bool reverse,
   int out;
   if (val < middle) out = map(val, lower, middle, outMin, outMid);
   else              out = map(val, middle, upper, outMid, outMax);
-  if (abs(out - outMid) < 8) out = outMid;               // small deadband
+  if (abs(out - outMid) < 8) out = outMid;              
   return reverse ? (outMin + outMax - out) : out;
 }
 

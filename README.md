@@ -100,7 +100,7 @@ Radio address: `0xE8E8F0F0E1`
 
 The transmitter is a second Arduino with an nRF24L01 module, two joysticks, a switch and a button. It sends the `datapack` shown above to the drone.
 
-![Transmiter](transmitter/transmiter.jpeg) Radio Transmiter using NRF24 radio module).*
+![Transmiter](images/transmiter.jpeg) Radio Transmiter using NRF24 radio module).*
 
 ### Transmitter Wiring
 
